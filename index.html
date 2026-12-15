@@ -29,15 +29,19 @@ h1{font:600 clamp(30px,6vw,46px)/1.08 Unbounded,sans-serif;letter-spacing:-.02em
 .lead{color:var(--muted);font-size:18px;max-width:52ch;margin:0 0 32px}
 .main{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:12px}
 .btn{display:inline-flex;align-items:center;gap:12px;background:var(--violet);color:#fff;text-decoration:none;font:700 17px/1 Manrope,sans-serif;padding:18px 26px;border-radius:14px;transition:background .15s}
-.btn:hover{background:#7a58ff}.btn:focus-visible,.alt a:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.btn:hover{background:#7a58ff}.btn:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 .btn svg{width:22px;height:22px}
 .meta{color:var(--dim);font-size:14px}
 .hint{color:var(--muted);font-size:14px;margin:0 0 40px;min-height:1.6em}
 .alt{border-top:1px solid var(--line);padding-top:24px;display:grid;gap:10px}
 .alt h2{font:500 14px/1.4 Manrope,sans-serif;color:var(--dim);margin:0 0 4px}
-.alt a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none}
-.alt a:hover{border-color:var(--violet)}
-.alt a.cur{border-color:var(--violet);background:var(--raise)}
+.alt button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);font:500 16px/1.4 Manrope,sans-serif;cursor:pointer}
+.alt button:hover{border-color:var(--violet)}
+.alt button[aria-checked=true]{border-color:var(--violet);background:var(--raise)}
+.alt .nm{flex:1}
+.alt .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.alt button[aria-checked=true] .dot{border-color:var(--violet)}
+.alt button[aria-checked=true] .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--violet)}
 .alt small{color:var(--dim);font-size:13px;white-space:nowrap}
 .steps{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .steps div{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:18px}
@@ -48,7 +52,7 @@ h1{font:600 clamp(30px,6vw,46px)/1.08 Unbounded,sans-serif;letter-spacing:-.02em
 button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:500 13px Manrope,sans-serif;cursor:pointer}
 button:hover{border-color:var(--violet)}
 footer{margin-top:48px;color:var(--dim);font-size:13px}
-@media (prefers-reduced-motion:no-preference){.orbits g{transform-origin:310px 310px;animation:spin 90s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+@media (prefers-reduced-motion:no-preference){.btn.flash{animation:fl .5s ease}@keyframes fl{40%{transform:scale(1.04);box-shadow:0 0 0 6px rgba(139,108,255,.25)}}.orbits g{transform-origin:310px 310px;animation:spin 90s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 </style>
 </head>
 <body>
@@ -70,11 +74,11 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
   </div>
   <p class="hint" id="hint"></p>
 
-  <div class="alt">
-    <h2>Усі версії</h2>
-    <a id="o-win" href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Setup.exe"><span>Windows 10 і 11</span><small>інсталятор .exe</small></a>
-    <a id="o-arm" href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-AppleSilicon.zip"><span>Mac з Apple Silicon (M1–M4)</span><small>.zip</small></a>
-    <a id="o-intel" href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-Intel.zip"><span>Mac з Intel</span><small>.zip</small></a>
+  <div class="alt" role="radiogroup" aria-labelledby="alt-h">
+    <h2 id="alt-h">Інша система? Оберіть її, і кнопка вище зміниться</h2>
+    <button type="button" role="radio" aria-checked="false" id="o-win" data-k="win" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Setup.exe"><span class="dot" aria-hidden="true"></span><span class="nm">Windows 10 і 11</span><small>інсталятор .exe</small></button>
+    <button type="button" role="radio" aria-checked="false" id="o-arm" data-k="arm" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-AppleSilicon.zip"><span class="dot" aria-hidden="true"></span><span class="nm">Mac з Apple Silicon (M1–M4)</span><small>.zip</small></button>
+    <button type="button" role="radio" aria-checked="false" id="o-intel" data-k="intel" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-Intel.zip"><span class="dot" aria-hidden="true"></span><span class="nm">Mac з Intel</span><small>.zip</small></button>
   </div>
 
   <div class="steps">
@@ -99,13 +103,31 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
   var mac = !mobile && /Mac/i.test(plat + ua);
   var win = !mobile && /Win/i.test(plat + ua);
   var hint = document.getElementById('hint');
+  var NOTE = {
+    win: 'Інсталятор встановить програму й ярлик на робочий стіл.',
+    arm: 'Для Mac на M1, M2, M3, M4 і новіших. Перевірити: меню  → «Про цей Mac» → «Чип».',
+    intel: 'Для Mac із процесором Intel. Перевірити: меню  → «Про цей Mac» → «Процесор».'
+  };
   function pick(k, note) {
-    var o = L[k], a = document.getElementById(o.el);
-    document.getElementById('dl').href = a.href;
+    var o = L[k], a = document.getElementById(o.el), dl = document.getElementById('dl');
+    dl.href = a.getAttribute('data-href');
     document.getElementById('dl-label').textContent = o.label;
-    a.classList.add('cur');
-    hint.textContent = note || '';
+    ['win', 'arm', 'intel'].forEach(function (x) { document.getElementById(L[x].el).setAttribute('aria-checked', x === k ? 'true' : 'false'); });
+    hint.textContent = note || NOTE[k];
   }
+  ['win', 'arm', 'intel'].forEach(function (k) {
+    document.getElementById(L[k].el).addEventListener('click', function () {
+      pick(k);
+      var dl = document.getElementById('dl');
+      dl.classList.remove('flash'); void dl.offsetWidth; dl.classList.add('flash');
+      if (dl.getBoundingClientRect().top < 0) dl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById(L[k].el).addEventListener('keydown', function (e) {
+      var order = ['win', 'arm', 'intel'], i = order.indexOf(k);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); var n = order[(i + 1) % 3]; pick(n); document.getElementById(L[n].el).focus(); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); var p = order[(i + 2) % 3]; pick(p); document.getElementById(L[p].el).focus(); }
+    });
+  });
   function macArch() {
     try {
       var gl = document.createElement('canvas').getContext('webgl');
@@ -116,7 +138,7 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     } catch (e) {}
     return null;
   }
-  if (win) pick('win', 'Визначили Windows. Інсталятор встановить програму й ярлик на робочий стіл.');
+  if (win) pick('win', 'Визначили Windows. ' + NOTE.win);
   else if (mac) {
     var arch = macArch();
     if (arch === 'intel') pick('intel', 'Визначили Mac з процесором Intel.');
@@ -125,7 +147,7 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     document.getElementById('dl-label').textContent = 'Відкрийте сторінку на комп’ютері';
     document.getElementById('dl').removeAttribute('href');
     hint.textContent = 'Orbita працює на Windows і Mac. Скопіюйте посилання нижче й відкрийте його на комп’ютері.';
-  }
+  } else pick('win', 'Не вдалося визначити систему. Оберіть її нижче.');
   fetch('https://api.github.com/repos/orbita-hub/orbita/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
     if (!rel) return;
     var v = String(rel.tag_name || '').replace(/^v/, '');
