@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbita — завантажити</title>
+<meta name="description" content="Orbita: робочий простір команди в Zemith. Завантажити для Windows і Mac.">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Unbounded;font-weight:600;src:url(fonts/unbounded-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0400-04FF}
+@font-face{font-family:Unbounded;font-weight:600;src:url(fonts/unbounded-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:400;src:url(fonts/manrope-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0400-04FF}
+@font-face{font-family:Manrope;font-weight:400;src:url(fonts/manrope-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:500;src:url(fonts/manrope-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0400-04FF}
+@font-face{font-family:Manrope;font-weight:500;src:url(fonts/manrope-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:700;src:url(fonts/manrope-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0400-04FF}
+@font-face{font-family:Manrope;font-weight:700;src:url(fonts/manrope-latin-700-normal.woff2) format('woff2')}
+:root{--ink:#0f1224;--deep:#141833;--panel:#1a1f3d;--raise:#222852;--line:#2b3263;--text:#eef0ff;--muted:#a3a9d6;--dim:#7980b3;--violet:#8b6cff;--amber:#ffb547;--mint:#3ddc97}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden;background:var(--ink);color:var(--text);font:400 16px/1.6 Manrope,system-ui,sans-serif}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:56px 24px 64px;position:relative}
+.orbits{position:absolute;right:-180px;top:-120px;width:620px;height:620px;opacity:.35;pointer-events:none}
+header{display:flex;align-items:center;gap:16px;margin-bottom:44px}
+header img{width:56px;height:56px;border-radius:14px}
+header b{font:600 26px/1 Unbounded,sans-serif;letter-spacing:-.01em}
+header span{display:block;color:var(--muted);font-size:14px;margin-top:6px}
+h1{font:600 clamp(30px,6vw,46px)/1.08 Unbounded,sans-serif;letter-spacing:-.02em;margin:0 0 16px;max-width:14ch}
+.lead{color:var(--muted);font-size:18px;max-width:52ch;margin:0 0 32px}
+.main{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;gap:12px;background:var(--violet);color:#fff;text-decoration:none;font:700 17px/1 Manrope,sans-serif;padding:18px 26px;border-radius:14px;transition:background .15s}
+.btn:hover{background:#7a58ff}.btn:focus-visible,.alt a:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.btn svg{width:22px;height:22px}
+.meta{color:var(--dim);font-size:14px}
+.hint{color:var(--muted);font-size:14px;margin:0 0 40px;min-height:1.6em}
+.alt{border-top:1px solid var(--line);padding-top:24px;display:grid;gap:10px}
+.alt h2{font:500 14px/1.4 Manrope,sans-serif;color:var(--dim);margin:0 0 4px}
+.alt a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none}
+.alt a:hover{border-color:var(--violet)}
+.alt a.cur{border-color:var(--violet);background:var(--raise)}
+.alt small{color:var(--dim);font-size:13px;white-space:nowrap}
+.steps{margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.steps div{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:18px}
+.steps h3{font:700 15px/1.3 Manrope,sans-serif;margin:0 0 8px}
+.steps p{margin:0;color:var(--muted);font-size:14px}
+.share{margin-top:40px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.share code{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--text);font:500 13px/1.4 ui-monospace,Consolas,monospace}
+button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:500 13px Manrope,sans-serif;cursor:pointer}
+button:hover{border-color:var(--violet)}
+footer{margin-top:48px;color:var(--dim);font-size:13px}
+@media (prefers-reduced-motion:no-preference){.orbits g{transform-origin:310px 310px;animation:spin 90s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <svg class="orbits" viewBox="0 0 620 620" aria-hidden="true"><g>
+    <ellipse cx="310" cy="310" rx="290" ry="112" fill="none" stroke="#8b6cff" stroke-width="2" transform="rotate(-32 310 310)"/>
+    <ellipse cx="310" cy="310" rx="290" ry="112" fill="none" stroke="#3ddc97" stroke-width="2" transform="rotate(32 310 310)"/></g></svg>
+
+  <header><img src="icon.png" alt=""><div><b>Orbita</b><span>раніше AI Hub</span></div></header>
+
+  <h1>Робочий простір команди</h1>
+  <p class="lead">GPT, Claude, Gemini та інші моделі через Zemith, командний чат і спільні промпти в одній програмі.</p>
+
+  <div class="main">
+    <a class="btn" id="dl" href="https://github.com/orbita-hub/orbita/releases/latest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      <span id="dl-label">Завантажити Orbita</span></a>
+    <span class="meta" id="ver"></span>
+  </div>
+  <p class="hint" id="hint"></p>
+
+  <div class="alt">
+    <h2>Усі версії</h2>
+    <a id="o-win" href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Setup.exe"><span>Windows 10 і 11</span><small>інсталятор .exe</small></a>
+    <a id="o-arm" href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-AppleSilicon.zip"><span>Mac з Apple Silicon (M1–M4)</span><small>.zip</small></a>
+    <a id="o-intel" href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-Intel.zip"><span>Mac з Intel</span><small>.zip</small></a>
+  </div>
+
+  <div class="steps">
+    <div><h3>Встановлення на Windows</h3><p>Запустіть файл. Якщо з’явиться «Windows захистила ваш ПК», натисніть «Докладніше» → «Усе одно запустити».</p></div>
+    <div><h3>Встановлення на Mac</h3><p>Розпакуйте архів і відкрийте програму. Якщо macOS не дасть, відкрийте «Системні параметри» → «Приватність і безпека» → «Усе одно відкрити».</p></div>
+    <div><h3>Перший запуск</h3><p>Оберіть «Я працівник», введіть робочу пошту й код запрошення від адміністратора. Далі програма оновлюється сама.</p></div>
+  </div>
+
+  <div class="share"><span>Посилання для колег:</span><code id="url">orbita-hub.github.io</code><button id="copy" type="button">Скопіювати</button></div>
+
+  <footer>Код і всі випуски — на <a href="https://github.com/orbita-hub/orbita/releases">GitHub</a>.</footer>
+</div>
+<script>
+(function () {
+  var L = {
+    win: { el: 'o-win', label: 'Завантажити для Windows' },
+    arm: { el: 'o-arm', label: 'Завантажити для Mac (Apple Silicon)' },
+    intel: { el: 'o-intel', label: 'Завантажити для Mac (Intel)' }
+  };
+  var ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  var mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/i.test(plat));
+  var mac = !mobile && /Mac/i.test(plat + ua);
+  var win = !mobile && /Win/i.test(plat + ua);
+  var hint = document.getElementById('hint');
+  function pick(k, note) {
+    var o = L[k], a = document.getElementById(o.el);
+    document.getElementById('dl').href = a.href;
+    document.getElementById('dl-label').textContent = o.label;
+    a.classList.add('cur');
+    hint.textContent = note || '';
+  }
+  function macArch() {
+    try {
+      var gl = document.createElement('canvas').getContext('webgl');
+      var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      var r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      if (/Apple (M\d|GPU)/i.test(r)) return 'arm';
+      if (/Intel|AMD|Radeon|NVIDIA/i.test(r)) return 'intel';
+    } catch (e) {}
+    return null;
+  }
+  if (win) pick('win', 'Визначили Windows. Інсталятор встановить програму й ярлик на робочий стіл.');
+  else if (mac) {
+    var arch = macArch();
+    if (arch === 'intel') pick('intel', 'Визначили Mac з процесором Intel.');
+    else pick('arm', arch ? 'Визначили Mac з Apple Silicon.' : 'Не вдалося визначити процесор. Більшість Mac після 2020 року — Apple Silicon. Перевірити: меню  → «Про цей Mac» → «Чип».');
+  } else if (mobile) {
+    document.getElementById('dl-label').textContent = 'Відкрийте сторінку на комп’ютері';
+    document.getElementById('dl').removeAttribute('href');
+    hint.textContent = 'Orbita працює на Windows і Mac. Скопіюйте посилання нижче й відкрийте його на комп’ютері.';
+  }
+  fetch('https://api.github.com/repos/orbita-hub/orbita/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
+    if (!rel) return;
+    var v = String(rel.tag_name || '').replace(/^v/, '');
+    var d = new Date(rel.published_at);
+    document.getElementById('ver').textContent = 'Версія ' + v + ', ' + d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
+    var size = function (re) { var a = (rel.assets || []).find(function (x) { return re.test(x.name); }); return a ? Math.round(a.size / 1048576) + ' МБ' : ''; };
+    [['o-win', /^Orbita-Setup\.exe$/], ['o-arm', /^Orbita-mac-AppleSilicon\.zip$/], ['o-intel', /^Orbita-mac-Intel\.zip$/]].forEach(function (p) {
+      var s = size(p[1]); if (s) document.querySelector('#' + p[0] + ' small').textContent += ', ' + s;
+    });
+  }).catch(function () {});
+  document.getElementById('copy').onclick = function () {
+    var t = 'https://orbita-hub.github.io/', b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Скопійовано'; }, function () { b.textContent = 'Виділіть і скопіюйте'; });
+    setTimeout(function () { b.textContent = 'Скопіювати'; }, 2000);
+  };
+})();
+</script>
+</body>
+</html>
