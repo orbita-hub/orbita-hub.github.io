@@ -52,6 +52,15 @@ h1{font:600 clamp(30px,6vw,46px)/1.08 Unbounded,sans-serif;letter-spacing:-.02em
 .share code{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--text);font:500 13px/1.4 ui-monospace,Consolas,monospace}
 button{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:500 13px Manrope,sans-serif;cursor:pointer}
 button:hover{border-color:var(--violet)}
+.phone{margin-top:40px;background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:24px;scroll-margin-top:20px}
+.phone h2{font:600 22px/1.2 Unbounded,sans-serif;margin:0 0 8px}
+.pl{color:var(--muted);margin:0 0 18px;max-width:60ch}
+.psteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.psteps li{display:flex;gap:14px}
+.psteps .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 Unbounded,sans-serif;background:#8b6cff33;color:#c9bcff}
+.psteps b{color:var(--text)}
+.psteps p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.psteps a{color:#c9bcff}
 footer{margin-top:48px;color:var(--dim);font-size:13px}
 @media (prefers-reduced-motion:no-preference){.btn.flash{animation:fl .5s ease}@keyframes fl{40%{transform:scale(1.04);box-shadow:0 0 0 6px rgba(139,108,255,.25)}}.orbits g{transform-origin:310px 310px;animation:spin 90s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 </style>
@@ -80,6 +89,8 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     <button type="button" role="radio" aria-checked="false" id="o-win" data-k="win" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Setup.exe"><span class="dot" aria-hidden="true"></span><span class="nm">Windows 10 і 11</span><small>інсталятор .exe</small></button>
     <button type="button" role="radio" aria-checked="false" id="o-arm" data-k="arm" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-AppleSilicon.zip"><span class="dot" aria-hidden="true"></span><span class="nm">Mac з Apple Silicon (M1–M4)</span><small>.zip</small></button>
     <button type="button" role="radio" aria-checked="false" id="o-intel" data-k="intel" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-mac-Intel.zip"><span class="dot" aria-hidden="true"></span><span class="nm">Mac з Intel</span><small>.zip</small></button>
+    <button type="button" role="radio" aria-checked="false" id="o-android" data-k="android" data-href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Android.apk"><span class="dot" aria-hidden="true"></span><span class="nm">Телефон Android</span><small>застосунок .apk</small></button>
+    <button type="button" role="radio" aria-checked="false" id="o-ios" data-k="ios" data-href="#phone"><span class="dot" aria-hidden="true"></span><span class="nm">iPhone</span><small>іконка на екрані</small></button>
   </div>
 
   <div class="steps">
@@ -87,6 +98,18 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     <div><h3>Встановлення на Mac</h3><p>Розпакуйте архів і відкрийте програму. Якщо macOS не дасть, відкрийте «Системні параметри» → «Приватність і безпека» → «Усе одно відкрити».</p></div>
     <div><h3>Перший запуск</h3><p>Оберіть «Я працівник», введіть робочу пошту й код запрошення від адміністратора. Далі програма оновлюється сама.</p></div>
   </div>
+
+  <section class="phone" id="phone">
+    <h2>Orbita на телефоні</h2>
+    <p class="pl">На телефоні — той самий чат команди, готові запити й тариф, що на комп’ютері. ШІ на телефоні працює в застосунку Zemith.</p>
+    <ol class="psteps">
+      <li><span class="n">1</span><div><b>Встановіть Zemith і увійдіть робочою поштою</b><p>Тією самою, що на комп’ютері — тоді на телефоні будуть ваш тариф і всі ваші чати з ШІ. <a href="https://www.zemith.com/mobile">Zemith для iPhone і Android</a></p></div></li>
+      <li><span class="n">2</span><div><b>Встановіть Orbita</b>
+        <p><b>Android:</b> <a href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Android.apk">завантажте застосунок</a> і відкрийте файл. Якщо телефон спитає — дозвольте встановлення з цього джерела й натисніть «Встановити».</p>
+        <p><b>iPhone:</b> відкрийте <a href="app/">orbita-hub.github.io/app</a> у <b>Safari</b> → кнопка «Поділитися» (квадрат зі стрілкою) → <b>«На екран Домівка»</b> → «Додати». З’явиться іконка Orbita.</p></div></li>
+      <li><span class="n">3</span><div><b>Підключіть до команди</b><p>На комп’ютері: Orbita → <b>«Налаштування» → «Orbita на телефоні»</b>. Наведіть камеру телефона на QR-код — Orbita підключиться сама.</p></div></li>
+    </ol>
+  </section>
 
   <div class="share"><span>Посилання для колег:</span><code id="url">https://orbita-hub.github.io</code><button id="copy" type="button">Скопіювати</button></div>
 
@@ -97,8 +120,11 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
   var L = {
     win: { el: 'o-win', label: 'Завантажити для Windows' },
     arm: { el: 'o-arm', label: 'Завантажити для Mac (Apple Silicon)' },
-    intel: { el: 'o-intel', label: 'Завантажити для Mac (Intel)' }
+    intel: { el: 'o-intel', label: 'Завантажити для Mac (Intel)' },
+    android: { el: 'o-android', label: 'Завантажити для Android' },
+    ios: { el: 'o-ios', label: 'Як встановити на iPhone' }
   };
+  var KEYS = ['win', 'arm', 'intel', 'android', 'ios'];
   var ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   var mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Mac/i.test(plat));
   var mac = !mobile && /Mac/i.test(plat + ua);
@@ -107,16 +133,21 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
   var NOTE = {
     win: 'Інсталятор встановить програму й ярлик на робочий стіл.',
     arm: 'Для Mac на M1, M2, M3, M4 і новіших. Перевірити: меню  → «Про цей Mac» → «Чип».',
-    intel: 'Для Mac із процесором Intel. Перевірити: меню  → «Про цей Mac» → «Процесор».'
+    intel: 'Для Mac із процесором Intel. Перевірити: меню  → «Про цей Mac» → «Процесор».',
+    android: 'Спершу встановіть Zemith і увійдіть робочою поштою. Як встановити Orbita — нижче, в «Orbita на телефоні».',
+    ios: 'На iPhone Orbita ставиться іконкою на екран через Safari — три кроки нижче.'
   };
   function pick(k, note) {
     var o = L[k], a = document.getElementById(o.el), dl = document.getElementById('dl');
     dl.href = a.getAttribute('data-href');
     document.getElementById('dl-label').textContent = o.label;
-    ['win', 'arm', 'intel'].forEach(function (x) { document.getElementById(L[x].el).setAttribute('aria-checked', x === k ? 'true' : 'false'); });
+    KEYS.forEach(function (x) { document.getElementById(L[x].el).setAttribute('aria-checked', x === k ? 'true' : 'false'); });
     hint.textContent = note || NOTE[k];
   }
-  ['win', 'arm', 'intel'].forEach(function (k) {
+  document.getElementById('dl').addEventListener('click', function (e) {
+    if (this.getAttribute('href') === '#phone') { e.preventDefault(); document.getElementById('phone').scrollIntoView({ behavior: 'smooth' }); }
+  });
+  KEYS.forEach(function (k) {
     document.getElementById(L[k].el).addEventListener('click', function () {
       pick(k);
       var dl = document.getElementById('dl');
@@ -124,9 +155,9 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
       if (dl.getBoundingClientRect().top < 0) dl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     document.getElementById(L[k].el).addEventListener('keydown', function (e) {
-      var order = ['win', 'arm', 'intel'], i = order.indexOf(k);
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); var n = order[(i + 1) % 3]; pick(n); document.getElementById(L[n].el).focus(); }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); var p = order[(i + 2) % 3]; pick(p); document.getElementById(L[p].el).focus(); }
+      var order = KEYS, i = order.indexOf(k), N = order.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); var n = order[(i + 1) % N]; pick(n); document.getElementById(L[n].el).focus(); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); var p = order[(i + N - 1) % N]; pick(p); document.getElementById(L[p].el).focus(); }
     });
   });
   function macArch() {
@@ -144,18 +175,16 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     var arch = macArch();
     if (arch === 'intel') pick('intel', 'Визначили Mac з процесором Intel.');
     else pick('arm', arch ? 'Визначили Mac з Apple Silicon.' : 'Не вдалося визначити процесор. Більшість Mac після 2020 року — Apple Silicon. Перевірити: меню  → «Про цей Mac» → «Чип».');
-  } else if (mobile) {
-    document.getElementById('dl-label').textContent = 'Відкрийте сторінку на комп’ютері';
-    document.getElementById('dl').removeAttribute('href');
-    hint.textContent = 'Orbita працює на Windows і Mac. Скопіюйте посилання нижче й відкрийте його на комп’ютері.';
-  } else pick('win', 'Не вдалося визначити систему. Оберіть її нижче.');
+  } else if (/Android/i.test(ua)) pick('android', 'Визначили Android. ' + NOTE.android);
+  else if (mobile) pick('ios', 'Визначили iPhone. ' + NOTE.ios);
+  else pick('win', 'Не вдалося визначити систему. Оберіть її нижче.');
   fetch('https://api.github.com/repos/orbita-hub/orbita/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
     if (!rel) return;
     var v = String(rel.tag_name || '').replace(/^v/, '');
     var d = new Date(rel.published_at);
     document.getElementById('ver').textContent = 'Версія ' + v + ', ' + d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
     var size = function (re) { var a = (rel.assets || []).find(function (x) { return re.test(x.name); }); return a ? Math.round(a.size / 1048576) + ' МБ' : ''; };
-    [['o-win', /^Orbita-Setup\.exe$/], ['o-arm', /^Orbita-mac-AppleSilicon\.zip$/], ['o-intel', /^Orbita-mac-Intel\.zip$/]].forEach(function (p) {
+    [['o-win', /^Orbita-Setup\.exe$/], ['o-arm', /^Orbita-mac-AppleSilicon\.zip$/], ['o-intel', /^Orbita-mac-Intel\.zip$/], ['o-android', /^Orbita-Android\.apk$/]].forEach(function (p) {
       var s = size(p[1]); if (s) document.querySelector('#' + p[0] + ' small').textContent += ', ' + s;
     });
   }).catch(function () {});
