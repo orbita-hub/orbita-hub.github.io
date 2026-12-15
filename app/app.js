@@ -1,6 +1,6 @@
 // Orbita на телефоні. Ті самі дані, що й на комп’ютері:
 // чат команди, готові запити й прочитане — у Firebase, команда й тарифи — у Google Таблиці.
-// ШІ працює в застосунку Zemith на телефоні під тим самим робочим акаунтом.
+// ШІ (Claude, GPT, Gemini) — у вкладці «ШІ» (ai.js), розмови спільні з комп’ютером.
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -14,11 +14,10 @@ const I = {
   back: svg('<path d="M15 18l-6-6 6-6"/>'),
   send: svg('<path d="M4 12l16-8-6 16-2.5-6.5z"/>'),
   clip: svg('<path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>'),
-  ze: '<span class="ze">Ze</span>',
+  ze: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+  spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+  plus: '',
 };
-const ZEMITH_MOBILE = 'https://www.zemith.com/mobile';
-const ZEMITH_APP = 'https://www.zemith.com/app';
-const PLAN_LABEL = { professional: 'Professional', plus: 'Plus', go: 'Go', lite: 'Lite', free: 'Free', tester: 'Tester' };
 
 // ---------- налаштування на цьому телефоні ----------
 const STORE = 'orbita-m';
@@ -164,7 +163,7 @@ function markRead(ch, ts) {
 }
 document.addEventListener('visibilitychange', () => {
   if (cfg.chat && me() && document.visibilityState === 'hidden') fb(`presence/${keyOf(me())}`, 'PATCH', { online: false, at: { '.sv': 'timestamp' } }).catch(() => {});
-  if (document.visibilityState === 'visible') { loadTeam(); pollSlow(); if (!V.thread) render(); }
+  if (document.visibilityState === 'visible') { loadTeam(); pollSlow(); pullConvs(); if (!V.thread && !V.aiInput) render(); }
 });
 
 // ---------- команда й тариф із таблиці ----------
@@ -172,7 +171,8 @@ async function loadTeam() {
   if (!cfg.syncUrl) return;
   try { const t = await sheet('team'); D.team = t.team || []; } catch {}
   try { const s = await sheet('statuses'); D.statuses = s.statuses || []; } catch {}
-  if (!V.thread) render();
+  try { const u = await sheet('usageReport', { email: cfg.email }); D.usage = u.rows || []; } catch {}
+  if (!V.thread && !V.aiInput) render();
 }
 function nameOf(email) {
   email = String(email || '').toLowerCase();
@@ -239,7 +239,7 @@ function render() {
   renderHeader(); renderTabs();
   if (!cfg.email) return renderJoin();
   if (V.thread) return renderThread();
-  ({ chat: renderChats, prompts: renderPrompts, plan: renderPlan, help: renderHelp })[V.tab]();
+  ({ chat: renderChats, ai: renderAiTab, prompts: renderPrompts, plan: renderPlan, help: renderHelp }[V.tab] || renderChats)();
 }
 const LOGO = '<svg viewBox="0 0 1024 1024" width="28" height="28" aria-hidden="true"><rect width="1024" height="1024" rx="240" fill="#222852"/><g transform="translate(512 512)"><ellipse rx="300" ry="118" fill="none" stroke="#8b6cff" stroke-width="70" transform="rotate(-32)"/><ellipse rx="300" ry="118" fill="none" stroke="#3ddc97" stroke-width="70" transform="rotate(32)"/><circle r="100" fill="#ffb547"/></g></svg>';
 function renderHeader() {
@@ -251,9 +251,9 @@ function renderHeader() {
     $('#back').onclick = () => { V.thread = null; render(); };
     return;
   }
-  const titles = { chat: 'Чат команди', prompts: 'Готові запити', plan: 'Мій тариф', help: 'Довідка' };
+  const titles = { chat: 'Чат команди', ai: 'Чат із ШІ', prompts: 'Готові запити', plan: 'Витрати', help: 'Довідка' };
   hd.innerHTML = `<span class="logo">${LOGO}</span><div class="ht"><b>${cfg.email ? titles[V.tab] : 'Orbita'}</b>${cfg.email ? `<span>${esc(cfg.name || cfg.email)}</span>` : ''}</div>
-    ${cfg.email ? `<a class="zbtn" href="${ZEMITH_APP}" target="_blank" rel="noopener">${I.ze}Zemith</a>` : ''}`;
+`;
 }
 function renderTabs() {
   const nav = $('#tabs');
@@ -261,27 +261,14 @@ function renderTabs() {
   nav.hidden = false;
   const un = unreadTotal();
   const t = (id, icon, label, extra = '') => `<button class="${V.tab === id ? 'on' : ''}" data-tab="${id}">${icon}<span>${label}</span>${extra}</button>`;
-  nav.innerHTML = t('chat', I.chat, 'Чат', un ? `<i class="pill">${un}</i>` : '') + t('prompts', I.book, 'Запити') + t('plan', I.card, 'Тариф') + t('help', I.help, 'Довідка');
-  $$('[data-tab]', nav).forEach(b => b.onclick = () => { V.tab = b.dataset.tab; V.q = ''; render(); window.scrollTo(0, 0); });
+  nav.innerHTML = t('chat', I.chat, 'Чат', un ? `<i class="pill">${un}</i>` : '') + t('ai', I.spark, 'ШІ') + t('prompts', I.book, 'Запити') + t('plan', I.card, 'Витрати') + t('help', I.help, 'Довідка');
+  $$('[data-tab]', nav).forEach(b => b.onclick = () => { V.tab = b.dataset.tab; V.q = ''; AIM.cur = null; V.aiInput = false; if (V.tab === 'ai') pullConvs(); render(); window.scrollTo(0, 0); });
 }
-
-// Вимога: Zemith на телефоні з тим самим робочим акаунтом
-function zemithCard(full) {
-  if (cfg.zemithOk && !full) return '';
-  return `<section class="card warn">
-    <b class="ct">${full ? 'Zemith на телефоні' : 'Спершу: Zemith на телефоні'}</b>
-    <p>ШІ (ChatGPT, Claude, Gemini) на телефоні працює в застосунку <b>Zemith</b>. Без нього Orbita покаже лише чат команди й запити.</p>
-    <ol class="steps"><li><span class="n">1</span><div>Встановіть Zemith з App Store або Google Play.</div></li>
-      <li><span class="n">2</span><div>Увійдіть <b>тією самою робочою поштою</b>: ${esc(cfg.email || '')}. Так на телефоні будуть ваш тариф і всі ваші чати з ШІ, як на комп’ютері.</div></li></ol>
-    <div class="row"><a class="btn" href="${ZEMITH_MOBILE}" target="_blank" rel="noopener">Встановити Zemith</a>${cfg.zemithOk ? '' : '<button class="btn ghost" id="z-ok">Готово, я увійшов(ла)</button>'}</div>
-  </section>`;
-}
-function bindZemithCard() { const b = $('#z-ok'); if (b) b.onclick = () => { cfg.zemithOk = true; save(); toast('Чудово! Тепер ШІ під рукою й на телефоні'); render(); }; }
 
 function renderJoin(err) {
   const pre = V.join || {};
   $('#view').innerHTML = `<div class="pad">
-    <div class="hero"><span class="logo big">${LOGO}</span><h1>Orbita на телефоні</h1><p>Чат команди, готові запити й ваш тариф — ті самі, що на комп’ютері.</p></div>
+    <div class="hero"><span class="logo big">${LOGO}</span><h1>Orbita на телефоні</h1><p>Claude, GPT і Gemini з перехресною перевіркою, чат команди й готові запити — ті самі, що на комп’ютері.</p></div>
     <section class="card"><b class="ct">Найпростіше — QR-код</b>
       <p>На комп’ютері відкрийте Orbita → <b>Налаштування</b> → <b>«Orbita на телефоні»</b> і наведіть камеру телефона на QR-код. Усе підключиться саме.</p></section>
     <section class="card"><b class="ct">Або вручну</b>
@@ -308,7 +295,7 @@ async function join(email, code, name) {
     if (cfg.chat) await fb('presence/' + keyOf(email), 'PATCH', { email, name: cfg.name || '', online: true, at: { '.sv': 'timestamp' } });
   } catch (e) { cfg = prev; return renderJoin(e.message || 'Не вдалося підключитися'); }
   save(); V.join = null; history.replaceState(null, '', location.pathname);
-  startChat(); loadTeam();
+  startChat(); loadTeam(); loadAi(); pullConvs();
   toast('Готово! Ви в команді'); render();
 }
 
@@ -317,7 +304,6 @@ function renderChats() {
   const last = msgsOf(D.general).slice(-1)[0];
   const ug = unreadGeneral();
   $('#view').innerHTML = `<div class="pad">
-    ${zemithCard(false)}
     ${!cfg.chat ? `<section class="card"><b class="ct">Чат команди ще не підключено</b><p>Попросіть в адміністратора свіжий код запрошення й підключіть телефон заново в «Довідка» → «Підключити заново».</p></section>` : `
     <div class="list">
       <button class="li" data-t="general"><span class="hash">#</span><div class="lm"><b>Загальний</b><span>${last ? esc(nameOf(last.from) + ': ' + (last.text || (last.file ? 'файл' : 'чат із ШІ'))) : 'Канал усієї команди'}</span></div>${ug ? `<i class="pill">${ug}</i>` : ''}</button>
@@ -328,7 +314,6 @@ function renderChats() {
       : '<div class="empty">Колеги з’являться тут, щойно адміністратор додасть їх у команду.</div>'}</div>
     ${D.status === 'reconnecting' ? '<p class="dim center">Немає з’єднання, перепідключаюся…</p>' : ''}`}
   </div>`;
-  bindZemithCard();
   $$('[data-t]').forEach(b => b.onclick = () => openThread(b.dataset.t));
 }
 function openThread(ch) {
@@ -380,7 +365,7 @@ function renderThreadMsgs(forceBottom) {
       ${m.replyTo ? `<div class="quote"><b>${esc(m.replyTo.name)}</b>: ${esc(m.replyTo.text)}</div>` : ''}
       ${m.text ? `<div class="tx">${richText(m.text)}</div>` : ''}
       ${m.file ? (/^image\//.test(m.file.mime || '') ? `<a href="${esc(m.file.url)}" target="_blank" rel="noopener"><img class="img" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(m.file.id)}&sz=w800" alt="${esc(m.file.name)}"></a>` : `<a class="file" href="${esc(m.file.url)}" target="_blank" rel="noopener">${I.clip}<span>${esc(m.file.name)}</span></a>`) : ''}
-      ${m.link && m.link.url ? `<a class="zlink" href="${esc(m.link.url)}" target="_blank" rel="noopener">${I.ze}<span><b>${esc(m.link.title || 'Чат із ШІ')}</b><small>Відкриється в Zemith. Не відкривається — попросіть автора запросити вас</small></span></a>` : ''}
+      ${m.link && m.link.url ? `<a class="zlink" href="${esc(m.link.url)}" target="_blank" rel="noopener">${I.ze}<span><b>${esc(m.link.title || 'Посилання')}</b><small>Відкриється в браузері</small></span></a>` : ''}
       ${reacts.length ? `<div class="reacts">${reacts.map(([e, n]) => `<span>${e} ${n}</span>`).join('')}</div>` : ''}
       <div class="tm">${hm(m.ts)}</div></div></div>`;
     prev = m;
@@ -397,32 +382,33 @@ function renderPrompts() {
     .filter(p => !q || [p.title, p.text, p.tags].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.uses || 0) - (a.uses || 0) || (b.ts || 0) - (a.ts || 0));
   $('#view').innerHTML = `<div class="pad">
-    <p class="lead">Вдалі запити до ШІ від усієї команди. Торкніться «Скопіювати й відкрити Zemith», вставте запит у чат Zemith і замініть [дужки] своїм.</p>
+    <p class="lead">Вдалі запити до ШІ від усієї команди. Торкніться «Використати» — запит з’явиться в чаті з ШІ, залишиться замінити [дужки] своїм.</p>
     <input id="pq" class="search" placeholder="Пошук запитів" value="${esc(V.q)}">
     ${list.length ? list.map(p => `<section class="card prompt"><b class="ct">${esc(p.title)}</b><div class="ptx">${esc(p.text)}</div>
-      <div class="row"><button class="btn small" data-use="${esc(p.id)}">Скопіювати й відкрити Zemith</button><button class="btn ghost small" data-copy="${esc(p.id)}">Лише скопіювати</button></div></section>`).join('')
+      <div class="row"><button class="btn small" data-use="${esc(p.id)}">Використати</button><button class="btn ghost small" data-copy="${esc(p.id)}">Скопіювати</button></div></section>`).join('')
       : `<div class="empty">${q ? 'Нічого не знайдено' : 'Поки порожньо. Запити додаються з Orbita на комп’ютері.'}</div>`}
   </div>`;
   const qi = $('#pq'); qi.oninput = () => { V.q = qi.value; const pos = qi.selectionStart; renderPrompts(); const n = $('#pq'); n.focus(); n.setSelectionRange(pos, pos); };
   const copy = async (id) => { const p = D.prompts[id]; try { await navigator.clipboard.writeText(p.text); } catch { const ta = document.createElement('textarea'); ta.value = p.text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } fb(`prompts/${id}/uses`, 'PUT', (p.uses || 0) + 1).catch(() => {}); };
   $$('[data-copy]').forEach(b => b.onclick = async () => { await copy(b.dataset.copy); toast('Скопійовано'); });
-  $$('[data-use]').forEach(b => b.onclick = async () => { await copy(b.dataset.use); toast('Скопійовано. Вставте в Zemith'); window.open(ZEMITH_APP, '_blank'); });
+  $$('[data-use]').forEach(b => b.onclick = () => { const p = D.prompts[b.dataset.use]; fb(`prompts/${b.dataset.use}/uses`, 'PUT', (p.uses || 0) + 1).catch(() => {}); V.tab = 'ai'; AIM.cur = null; V.aiDraft = p.text; render(); });
 }
 
 function renderPlan() {
-  const st = D.statuses.find(s => String(s.email).toLowerCase() === me() && s.service === 'zemith') || {};
-  const name = st.plan ? (PLAN_LABEL[st.plan] || st.plan) : '';
   const admin = (D.team.find(m => m.role === 'admin') || {}).email;
+  const month = new Date().toISOString().slice(0, 7);
+  const rows = (D.usage || []).filter(r => r.email === me() && r.date.slice(0, 7) === month);
+  const mon = rows.reduce((a, r) => ({ usd: a.usd + r.usd, n: a.n + r.n }), { usd: 0, n: 0 });
+  const s = spentM();
   $('#view').innerHTML = `<div class="pad">
-    <section class="card"><div class="row"><span class="tile">Ze</span><div><b class="ct" style="margin:0">${name ? esc(name) : 'Тариф ще невідомий'}</b><div class="dim">${name ? 'Тариф Zemith' : 'Відкрийте Orbita на комп’ютері й увійдіть у Zemith — тариф з’явиться тут'}</div></div></div>
-      ${st.credits != null && st.credits !== '' ? `<div class="big">${esc(fmtCredits(st.credits))}</div><div class="dim">кредитів залишилось${st.renewal ? `, оновляться ${esc(fmtDate(st.renewal))}` : ''}</div>` : ''}
-      ${st.checkedAt ? `<p class="dim small">Дані з Orbita на комп’ютері від ${esc(new Date(st.checkedAt).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</p>` : ''}
-      ${name === 'Free' ? '<p class="warn-t">Схоже, адміністратор ще не видав вам тариф. Напишіть йому.</p>' : ''}
+    <section class="card"><b class="ct">Сьогодні</b><div class="big">${moneyM(s)}</div>
+      <div class="dim">${AIM.daily ? `з денного ліміту $${AIM.daily}` : 'без денного ліміту'}</div>
+      ${AIM.daily ? `<div class="bar"><i style="width:${Math.min(100, s / AIM.daily * 100)}%;background:${s >= AIM.daily ? 'var(--coral)' : 'var(--mint)'}"></i></div>` : ''}
+      <p class="dim small">Цього місяця: ${moneyM(mon.usd)}, запитів: ${mon.n}. Коли денний ліміт вичерпано, до кінця дня працює рівень «Економ».</p>
       ${admin && admin !== me() && cfg.chat ? `<button class="btn ghost wide" id="ask-admin">Написати адміністратору</button>` : ''}</section>
-    <section class="card"><b class="ct">Що таке кредити</b><p>Як хвилини на телефоні: кожен запит до ШІ трохи їх витрачає, а раз на місяць вони оновлюються. Тариф видає адміністратор — платити нічого не треба.</p></section>
-    ${zemithCard(true)}
+    <section class="card"><b class="ct">Скільки коштує</b><p>Платить компанія — вам нічого платити не треба. Відповідь на «Стандарті» коштує близько 2 центів, з перевіркою — близько 11 центів. «Економ» майже безкоштовний, «Максимум» удвічі дорожчий за «Стандарт».</p>
+      <p>Дешевше виходить, коли прості питання — на «Економі», а нова тема — нова розмова.</p></section>
   </div>`;
-  bindZemithCard();
   const b = $('#ask-admin'); if (b) b.onclick = () => { V.tab = 'chat'; openThread('dm:' + admin); };
 }
 
@@ -433,22 +419,20 @@ function renderHelp() {
     ${standalone ? '' : `<section class="card warn"><b class="ct">Додайте Orbita на екран телефона</b>
       ${isIOS ? '<p>У Safari натисніть <b>«Поділитися»</b> (квадрат зі стрілкою внизу екрана) → <b>«На екран Домівка»</b> → <b>«Додати»</b>. З’явиться іконка Orbita.</p>'
         : '<p>Натисніть меню браузера <b>⋮</b> → <b>«Додати на головний екран»</b> або <b>«Встановити застосунок»</b>. Або завантажте Android-застосунок на orbita-hub.github.io.</p>'}</section>`}
-    ${zemithCard(true)}
     <section class="card"><b class="ct">Що є на телефоні</b>
       <ul class="dots"><li><b>Чат команди</b> — той самий, що на комп’ютері: загальний канал, особисті, файли й фото.</li>
-      <li><b>Запити</b> — готові запити команди: скопіювали, відкрили Zemith, вставили.</li>
-      <li><b>Тариф</b> — скільки кредитів залишилось.</li>
-      <li><b>Zemith</b> вгорі праворуч — відкриває ШІ. Усі ваші чати з ШІ ті самі, що на комп’ютері, якщо ви увійшли тією самою поштою.</li></ul></section>
-    <section class="card"><b class="ct">Спільна робота з ШІ</b>
-      <p>Колега запросив вас у свій чат із ШІ? У застосунку Zemith він лежить у розділі <b>«Shared with you»</b>. Посилання на такий чат у чаті команди теж відкривається в Zemith.</p>
-      <p>Запросити колегу у свій чат: відкрийте чат у Zemith → <b>«Collaborate in this chat»</b> → пошта колеги → <b>Invite</b>.</p></section>
+      <li><b>ШІ</b> — Claude, GPT і Gemini. Розмови ті самі, що на комп’ютері. Окремі акаунти не потрібні.</li>
+      <li><b>Запити</b> — готові запити команди: «Використати» — і запит уже в чаті з ШІ.</li>
+      <li><b>Витрати</b> — скільки ви витратили на нейромережі сьогодні й за місяць.</li></ul></section>
+    <section class="card"><b class="ct">Перехресна перевірка</b>
+      <p>Під кожною відповіддю ШІ є <b>«На перевірку»</b>: дві інші нейромережі шукають помилки й ставлять оцінку. Потім <b>«Виправити з урахуванням зауважень»</b> — автор переробить відповідь.</p>
+      <p>Режим <b>«Усі три»</b>: три нейромережі пишуть свої варіанти, а «Зібрати найкраще» об’єднує їх.</p></section>
     <section class="card"><b class="ct">Сповіщення</b>
       <p>Поки Orbita відкрита, нові повідомлення з’являються вгорі екрана.</p>
       ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn ghost wide" id="notif">Дозволити сповіщення</button>' : ''}</section>
     <section class="card"><b class="ct">Підключення</b><p class="dim">${esc(cfg.email)}${cfg.chat ? '' : ' · чат не підключено'}</p>
       <button class="btn ghost wide" id="relink">Підключити заново</button></section>
   </div>`;
-  bindZemithCard();
   const n = $('#notif'); if (n) n.onclick = async () => { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Сповіщення ввімкнено' : 'Сповіщення не дозволені'); render(); };
   $('#relink').onclick = () => { if (confirm('Від’єднати цей телефон і підключити заново?')) { for (const p of [...streams.keys()]) unlisten(p); cfg = {}; save(); location.reload(); } };
 }
@@ -490,7 +474,7 @@ function renderAndroidChoice(j) {
   if (m && IS_ANDROID && !CAP && !standalone && !cfg.email) { history.replaceState(null, '', location.pathname); renderHeader(); renderTabs(); renderAndroidChoice(m[1]); }
   else if (!(m && joinFromUrl(location.href))) {
     render();
-    if (cfg.email) { startChat(); loadTeam(); }
+    if (cfg.email) { startChat(); loadTeam(); loadAi(); pullConvs(); }
   }
   if ('serviceWorker' in navigator && !CAP) navigator.serviceWorker.register('sw.js').catch(() => {});
   setInterval(() => { if (cfg.email && document.visibilityState === 'visible') loadTeam(); }, 5 * 60 * 1000);

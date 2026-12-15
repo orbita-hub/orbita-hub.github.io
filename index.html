@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orbita — завантажити</title>
-<meta name="description" content="Orbita: робочий простір команди в Zemith. Завантажити для Windows і Mac.">
+<meta name="description" content="Orbita: Claude, GPT і Gemini, які перевіряють роботу одне одного, і чат команди. Завантажити для Windows, Mac, Android і iPhone.">
 <link rel="icon" href="icon.png">
 <style>
 @font-face{font-family:Unbounded;font-weight:600;src:url(fonts/unbounded-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0400-04FF}
@@ -74,7 +74,7 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
   <header><img src="icon.png" alt=""><div><b>Orbita</b></div></header>
 
   <h1>Робочий простір команди</h1>
-  <p class="lead">GPT, Claude, Gemini та інші моделі через Zemith, командний чат і спільні промпти в одній програмі.</p>
+  <p class="lead">Claude, GPT і Gemini, які перевіряють роботу одне одного, командний чат і спільні запити в одній програмі.</p>
 
   <div class="main">
     <a class="btn" id="dl" href="https://github.com/orbita-hub/orbita/releases/latest">
@@ -101,13 +101,12 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
 
   <section class="phone" id="phone">
     <h2>Orbita на телефоні</h2>
-    <p class="pl">На телефоні — той самий чат команди, готові запити й тариф, що на комп’ютері. ШІ на телефоні працює в застосунку Zemith.</p>
+    <p class="pl">На телефоні — ті самі нейромережі з перехресною перевіркою, розмови з ШІ, чат команди й готові запити, що на комп’ютері.</p>
     <ol class="psteps">
-      <li><span class="n">1</span><div><b>Встановіть Zemith і увійдіть робочою поштою</b><p>Тією самою, що на комп’ютері — тоді на телефоні будуть ваш тариф і всі ваші чати з ШІ. <a href="https://www.zemith.com/mobile">Zemith для iPhone і Android</a></p></div></li>
-      <li><span class="n">2</span><div><b>Встановіть Orbita</b>
+      <li><span class="n">1</span><div><b>Встановіть Orbita</b>
         <p><b>Android:</b> <a href="https://github.com/orbita-hub/orbita/releases/latest/download/Orbita-Android.apk">завантажте застосунок</a> і відкрийте файл. Якщо телефон спитає — дозвольте встановлення з цього джерела й натисніть «Встановити».</p>
         <p><b>iPhone:</b> відкрийте <a href="app/">orbita-hub.github.io/app</a> у <b>Safari</b> → кнопка «Поділитися» (квадрат зі стрілкою) → <b>«На екран Домівка»</b> → «Додати». З’явиться іконка Orbita.</p></div></li>
-      <li><span class="n">3</span><div><b>Підключіть до команди</b><p>На комп’ютері: Orbita → <b>«Налаштування» → «Orbita на телефоні»</b>. Наведіть камеру телефона на QR-код — Orbita підключиться сама.</p></div></li>
+      <li><span class="n">2</span><div><b>Підключіть до команди</b><p>На комп’ютері: Orbita → <b>«Налаштування» → «Orbita на телефоні»</b>. Наведіть камеру телефона на QR-код — Orbita підключиться сама.</p></div></li>
     </ol>
   </section>
 
@@ -134,8 +133,8 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     win: 'Інсталятор встановить програму й ярлик на робочий стіл.',
     arm: 'Для Mac на M1, M2, M3, M4 і новіших. Перевірити: меню  → «Про цей Mac» → «Чип».',
     intel: 'Для Mac із процесором Intel. Перевірити: меню  → «Про цей Mac» → «Процесор».',
-    android: 'Спершу встановіть Zemith і увійдіть робочою поштою. Як встановити Orbita — нижче, в «Orbita на телефоні».',
-    ios: 'На iPhone Orbita ставиться іконкою на екран через Safari — три кроки нижче.'
+    android: 'Як встановити й підключити Orbita на телефоні — два кроки нижче.',
+    ios: 'На iPhone Orbita ставиться іконкою на екран через Safari — два кроки нижче.'
   };
   function pick(k, note) {
     var o = L[k], a = document.getElementById(o.el), dl = document.getElementById('dl');
