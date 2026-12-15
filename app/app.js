@@ -104,7 +104,16 @@ function listen(path, query, onEvent) {
 }
 function unlisten(path) { const s = streams.get(path); if (s) { s.stopped = true; s.abort && s.abort(); streams.delete(path); } }
 function setStatus(st) { if (D.status !== st) { D.status = st; if (V.tab === 'chat' && !V.thread) render(); } }
-let beatTimer = null, firstLoad = true;
+let beatTimer = null, pollTimer = null, firstLoad = true;
+async function pollSlow() {
+  if (!cfg.chat || !me()) return;
+  const myKey = keyOf(me());
+  const [pr, pm, pins, rd] = await Promise.all(['presence', 'prompts', 'channels/general/pins', `reads/${myKey}`].map(p => fb(p).catch(() => undefined)));
+  if (pr !== undefined) { D.presence = Object.fromEntries(Object.entries(pr || {}).map(([k, v]) => [emailOf(k), v])); refresh('presence'); }
+  if (pm !== undefined && JSON.stringify(pm || {}) !== JSON.stringify(D.prompts)) { D.prompts = pm || {}; refresh('prompts'); }
+  if (pins !== undefined) { D.pins = pins || {}; refresh('pins'); }
+  if (rd !== undefined) { for (const [k, v] of Object.entries(rd || {})) if (typeof v === 'number' && (D.reads[k] || 0) < v) D.reads[k] = v; refresh('reads'); }
+}
 function startChat() {
   if (!cfg.chat || !me()) return;
   const myKey = keyOf(me());
@@ -122,16 +131,16 @@ function startChat() {
     if (d.path !== '/') Object.entries(D.inbox).filter(([e, v]) => v && v.from !== me() && (!prev[e] || prev[e].last !== v.last)).forEach(([e, v]) => notify(nameOf(e), v.preview || 'Нове повідомлення', 'dm:' + e));
     refresh('inbox');
   });
-  listen('presence', '', (ev, d) => { const raw = {}; for (const [k, v] of Object.entries(D.presence)) raw[keyOf(k)] = v; applyEv(raw, ev, d); D.presence = Object.fromEntries(Object.entries(raw).map(([k, v]) => [emailOf(k), v])); refresh('presence'); });
-  listen('prompts', '', (ev, d) => { applyEv(D.prompts, ev, d); refresh('prompts'); });
-  listen('channels/general/pins', '', (ev, d) => { applyEv(D.pins, ev, d); refresh('pins'); });
-  listen(`reads/${myKey}`, '', (ev, d) => { applyEv(D.reads, ev, d); refresh('reads'); });
+  // Браузер тримає не більше 6 з’єднань з одним сервером, тож наживо — лише повідомлення,
+  // а присутність, запити, закріплення й прочитане оновлюємо кожні 20 секунд.
+  pollSlow(); clearInterval(pollTimer); pollTimer = setInterval(() => document.visibilityState === 'visible' && pollSlow(), 20000);
   const beat = () => document.visibilityState === 'visible' && fb(`presence/${myKey}`, 'PATCH', { name: cfg.name || '', email: me(), online: true, at: { '.sv': 'timestamp' } }).catch(() => {});
   beat(); clearInterval(beatTimer); beatTimer = setInterval(beat, 45000);
   setTimeout(() => { firstLoad = false; }, 4000);
 }
 function openDm(other) {
   const path = `dm/${pairKey(me(), other)}/messages`;
+  for (const p of [...streams.keys()]) if (p.startsWith('dm/') && p !== path) unlisten(p);
   if (streams.has(path)) return;
   D.dms[other] = D.dms[other] || {};
   listen(path, 'orderBy="$key"&limitToLast=300', (ev, d) => { applyEv(D.dms[other], ev, d); refresh('dm:' + other); });
@@ -150,11 +159,12 @@ async function send(ch, { text = '', file = null }) {
 function markRead(ch, ts) {
   if (!ts || (D.reads[readKey(ch)] || 0) >= ts) return;
   D.reads[readKey(ch)] = ts;
+  renderTabs(); document.title = unreadTotal() ? `(${unreadTotal()}) Orbita` : 'Orbita';
   fb(`reads/${keyOf(me())}/${readKey(ch)}`, 'PUT', ts).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => {
   if (cfg.chat && me() && document.visibilityState === 'hidden') fb(`presence/${keyOf(me())}`, 'PATCH', { online: false, at: { '.sv': 'timestamp' } }).catch(() => {});
-  if (document.visibilityState === 'visible') { loadTeam(); render(); }
+  if (document.visibilityState === 'visible') { loadTeam(); pollSlow(); if (!V.thread) render(); }
 });
 
 // ---------- команда й тариф із таблиці ----------
