@@ -37,6 +37,7 @@ h1{font:600 clamp(30px,6vw,46px)/1.08 Unbounded,sans-serif;letter-spacing:-.02em
 .alt h2{font:500 14px/1.4 Manrope,sans-serif;color:var(--dim);margin:0 0 4px}
 .alt button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);font:500 16px/1.4 Manrope,sans-serif;cursor:pointer}
 .alt button:hover{border-color:var(--violet)}
+#copy.ok{border-color:var(--mint);color:var(--mint)}
 .alt button[aria-checked=true]{border-color:var(--violet);background:var(--raise)}
 .alt .nm{flex:1}
 .alt .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
@@ -87,7 +88,7 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
     <div><h3>Перший запуск</h3><p>Оберіть «Я працівник», введіть робочу пошту й код запрошення від адміністратора. Далі програма оновлюється сама.</p></div>
   </div>
 
-  <div class="share"><span>Посилання для колег:</span><code id="url">orbita-hub.github.io</code><button id="copy" type="button">Скопіювати</button></div>
+  <div class="share"><span>Посилання для колег:</span><code id="url">https://orbita-hub.github.io</code><button id="copy" type="button">Скопіювати</button></div>
 
   <footer>Код і всі випуски — на <a href="https://github.com/orbita-hub/orbita/releases">GitHub</a>.</footer>
 </div>
@@ -158,10 +159,29 @@ footer{margin-top:48px;color:var(--dim);font-size:13px}
       var s = size(p[1]); if (s) document.querySelector('#' + p[0] + ' small').textContent += ', ' + s;
     });
   }).catch(function () {});
-  document.getElementById('copy').onclick = function () {
-    var t = 'https://orbita-hub.github.io/', b = this;
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Скопійовано'; }, function () { b.textContent = 'Виділіть і скопіюйте'; });
-    setTimeout(function () { b.textContent = 'Скопіювати'; }, 2000);
+  function copyText(t) {
+    function legacy() {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok ? Promise.resolve() : Promise.reject();
+    }
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).catch(legacy);
+    return legacy();
+  }
+  var copyBtn = document.getElementById('copy'), copyTimer;
+  copyBtn.onclick = function () {
+    copyText('https://orbita-hub.github.io/').then(function () {
+      copyBtn.textContent = 'Скопійовано'; copyBtn.classList.add('ok');
+    }, function () {
+      var r = document.createRange(); r.selectNodeContents(document.getElementById('url'));
+      var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      copyBtn.textContent = 'Натисніть Ctrl+C';
+    });
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () { copyBtn.textContent = 'Скопіювати'; copyBtn.classList.remove('ok'); }, 2500);
   };
 })();
 </script>
