@@ -41,6 +41,19 @@ function parseInvite(code) {
   return out;
 }
 
+// особисте посилання для входу: з ним іконка на екрані iPhone підключається сама
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function myJoinToken() {
+  if (!cfg.email) return '';
+  const o = { u: cfg.syncUrl || '', t: cfg.teamToken || '' };
+  if (cfg.chat) o.c = { d: cfg.chat.dbUrl, i: cfg.chat.teamId };
+  return b64urlEncode(JSON.stringify({ e: cfg.email, n: cfg.name || '', i: 'AIHUB-' + b64urlEncode(JSON.stringify(o)) }));
+}
+const myJoinLink = () => location.origin + '/app/?j=' + myJoinToken();
+// у Safari на iPhone тримаємо посилання в адресному рядку — «На екран Домівка» збереже саме його
+function keepJoinInUrl() { if (IS_IOS && !isStandalone() && cfg.email) history.replaceState(null, '', location.pathname + '?j=' + myJoinToken()); }
+
 // ---------- Google Таблиця ----------
 async function sheet(action, body = {}) {
   if (!cfg.syncUrl) throw new Error('Таблицю команди не підключено');
@@ -269,6 +282,9 @@ function renderJoin(err) {
   const pre = V.join || {};
   $('#view').innerHTML = `<div class="pad">
     <div class="hero"><span class="logo big">${LOGO}</span><h1>Orbita на телефоні</h1><p>Claude, GPT і Gemini з перехресною перевіркою, чат команди й готові запити — ті самі, що на комп’ютері.</p></div>
+    ${IS_IOS && isStandalone() ? `<section class="card warn"><b class="ct">Увійшли в Safari, а тут просить знову?</b>
+      <p>На iPhone іконка на екрані зберігає дані окремо від Safari. Відкрийте Orbita в Safari → «Довідка» → <b>«Скопіювати посилання для входу»</b>, поверніться сюди й натисніть:</p>
+      <button class="btn wide" id="j-paste">Вставити посилання для входу</button></section>` : ''}
     <section class="card"><b class="ct">Найпростіше — QR-код</b>
       <p>На комп’ютері відкрийте Orbita → <b>Налаштування</b> → <b>«Orbita на телефоні»</b> і наведіть камеру телефона на QR-код. Усе підключиться саме.</p></section>
     <section class="card"><b class="ct">Або вручну</b>
@@ -278,8 +294,16 @@ function renderJoin(err) {
       <button class="btn wide" id="j-go">Підключити</button></section>
   </div>`;
   $('#j-go').onclick = () => join($('#j-email').value, $('#j-code').value, pre.n);
+  const ps = $('#j-paste'); if (ps) ps.onclick = async () => {
+    let t = ''; try { t = await navigator.clipboard.readText(); } catch {}
+    if (!t) { toast('Не вдалося прочитати буфер. Вставте посилання в поле «Код запрошення»', true); $('#j-code').focus(); return; }
+    if (!joinFromUrl(t)) { $('#j-code').value = t; join($('#j-email').value, t, pre.n); }
+  };
 }
 async function join(email, code, name) {
+  // у поле можна вставити й особисте посилання для входу
+  const lm = String(code || '').match(/[#?&]j=([^&#\s]+)/);
+  if (lm) { try { const o = JSON.parse(b64urlDecode(lm[1])); code = o.i; email = email || o.e; name = name || o.n; } catch {} }
   email = String(email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return renderJoin('Вкажіть робочу пошту');
   let inv; try { inv = parseInvite(code); } catch { return renderJoin('Код не схожий на код запрошення. Скопіюйте його повністю'); }
@@ -294,7 +318,7 @@ async function join(email, code, name) {
     }
     if (cfg.chat) await fb('presence/' + keyOf(email), 'PATCH', { email, name: cfg.name || '', online: true, at: { '.sv': 'timestamp' } });
   } catch (e) { cfg = prev; return renderJoin(e.message || 'Не вдалося підключитися'); }
-  save(); V.join = null; history.replaceState(null, '', location.pathname);
+  save(); V.join = null; history.replaceState(null, '', location.pathname); keepJoinInUrl();
   startChat(); loadTeam(); loadAi(); pullConvs();
   toast('Готово! Ви в команді'); render();
 }
@@ -417,7 +441,9 @@ function renderHelp() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('#view').innerHTML = `<div class="pad">
     ${standalone ? '' : `<section class="card warn"><b class="ct">Додайте Orbita на екран телефона</b>
-      ${isIOS ? '<p>У Safari натисніть <b>«Поділитися»</b> (квадрат зі стрілкою внизу екрана) → <b>«На екран Домівка»</b> → <b>«Додати»</b>. З’явиться іконка Orbita.</p>'
+      ${isIOS ? `<p>У Safari натисніть <b>«Поділитися»</b> (квадрат зі стрілкою внизу екрана) → <b>«На екран Домівка»</b> → <b>«Додати»</b>. Іконка підключиться сама, під вашою поштою.</p>
+        <p class="dim small">Якщо іконка все одно просить увійти: натисніть кнопку нижче, відкрийте іконку й торкніться «Вставити посилання для входу».</p>
+        <button class="btn ghost wide" id="copy-link">Скопіювати посилання для входу</button>`
         : '<p>Натисніть меню браузера <b>⋮</b> → <b>«Додати на головний екран»</b> або <b>«Встановити застосунок»</b>. Або завантажте Android-застосунок на orbita-hub.github.io.</p>'}</section>`}
     <section class="card"><b class="ct">Що є на телефоні</b>
       <ul class="dots"><li><b>Чат команди</b> — той самий, що на комп’ютері: загальний канал, особисті, файли й фото.</li>
@@ -433,6 +459,7 @@ function renderHelp() {
     <section class="card"><b class="ct">Підключення</b><p class="dim">${esc(cfg.email)}${cfg.chat ? '' : ' · чат не підключено'}</p>
       <button class="btn ghost wide" id="relink">Підключити заново</button></section>
   </div>`;
+  const cl = $('#copy-link'); if (cl) cl.onclick = async () => { try { await navigator.clipboard.writeText(myJoinLink()); toast('Скопійовано. Тепер відкрийте іконку Orbita'); } catch { prompt('Скопіюйте посилання', myJoinLink()); } };
   const n = $('#notif'); if (n) n.onclick = async () => { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Сповіщення ввімкнено' : 'Сповіщення не дозволені'); render(); };
   $('#relink').onclick = () => { if (confirm('Від’єднати цей телефон і підключити заново?')) { for (const p of [...streams.keys()]) unlisten(p); cfg = {}; save(); location.reload(); } };
 }
@@ -446,7 +473,7 @@ function joinFromUrl(url) {
   if (!m) return false;
   try { V.join = JSON.parse(b64urlDecode(m[1])); } catch { return false; }
   history.replaceState(null, '', location.pathname);
-  if (cfg.email && cfg.email === String(V.join.e || '').toLowerCase()) { V.join = null; render(); toast('Цей телефон уже підключено'); return true; }
+  if (cfg.email && cfg.email === String(V.join.e || '').toLowerCase()) { V.join = null; render(); keepJoinInUrl(); if (!isStandalone()) toast('Цей телефон уже підключено'); return true; }
   render();
   if (V.join.e && V.join.i) join(V.join.e, V.join.i, V.join.n);
   return true;
@@ -474,7 +501,7 @@ function renderAndroidChoice(j) {
   if (m && IS_ANDROID && !CAP && !standalone && !cfg.email) { history.replaceState(null, '', location.pathname); renderHeader(); renderTabs(); renderAndroidChoice(m[1]); }
   else if (!(m && joinFromUrl(location.href))) {
     render();
-    if (cfg.email) { startChat(); loadTeam(); loadAi(); pullConvs(); }
+    if (cfg.email) { startChat(); loadTeam(); loadAi(); pullConvs(); keepJoinInUrl(); }
   }
   if ('serviceWorker' in navigator && !CAP) navigator.serviceWorker.register('sw.js').catch(() => {});
   setInterval(() => { if (cfg.email && document.visibilityState === 'visible') loadTeam(); }, 5 * 60 * 1000);

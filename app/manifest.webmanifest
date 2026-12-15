@@ -1,17 +1,29 @@
 {
   "name": "Orbita",
   "short_name": "Orbita",
-  "description": "Робочий простір команди: чат команди, готові запити до ШІ й тариф Zemith.",
+  "description": "Робочий простір команди: Claude, GPT і Gemini з перехресною перевіркою, чат команди й готові запити.",
   "lang": "uk",
-  "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f1224",
   "theme_color": "#0f1224",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
