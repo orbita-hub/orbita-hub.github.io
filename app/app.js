@@ -48,7 +48,7 @@ function myJoinToken() {
   if (!cfg.email) return '';
   const o = { u: cfg.syncUrl || '', t: cfg.teamToken || '' };
   if (cfg.chat) o.c = { d: cfg.chat.dbUrl, i: cfg.chat.teamId };
-  return b64urlEncode(JSON.stringify({ e: cfg.email, n: cfg.name || '', i: 'AIHUB-' + b64urlEncode(JSON.stringify(o)) }));
+  return b64urlEncode(JSON.stringify({ e: cfg.email, n: cfg.name || '', i: 'AIHUB-' + b64urlEncode(JSON.stringify(o)), ...(cfg.adminToken ? { a: cfg.adminToken } : {}) }));
 }
 const myJoinLink = () => location.origin + '/app/?j=' + myJoinToken();
 // у Safari на iPhone тримаємо посилання в адресному рядку — «На екран Домівка» збереже саме його
@@ -57,7 +57,7 @@ function keepJoinInUrl() { if (IS_IOS && !isStandalone() && cfg.email) history.r
 // ---------- Google Таблиця ----------
 async function sheet(action, body = {}) {
   if (!cfg.syncUrl) throw new Error('Таблицю команди не підключено');
-  const res = await fetch(cfg.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, teamToken: cfg.teamToken, ...body }), redirect: 'follow' });
+  const res = await fetch(cfg.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, teamToken: cfg.teamToken, ...(cfg.adminToken ? { adminToken: cfg.adminToken } : {}), ...body }), redirect: 'follow' });
   const data = JSON.parse(await res.text());
   if (!data.ok) throw new Error({ unauthorized: 'Код запрошення застарів. Попросіть в адміністратора новий', not_in_team: 'Цієї пошти немає в команді. Попросіть адміністратора додати вас', too_large: 'Файл завеликий: максимум 15 МБ' }[data.error] || data.error || 'Помилка');
   return data;
@@ -293,22 +293,22 @@ function renderJoin(err) {
       ${err ? `<p class="err">${esc(err)}</p>` : ''}
       <button class="btn wide" id="j-go">Підключити</button></section>
   </div>`;
-  $('#j-go').onclick = () => join($('#j-email').value, $('#j-code').value, pre.n);
+  $('#j-go').onclick = () => join($('#j-email').value, $('#j-code').value, pre.n, pre.a);
   const ps = $('#j-paste'); if (ps) ps.onclick = async () => {
     let t = ''; try { t = await navigator.clipboard.readText(); } catch {}
     if (!t) { toast('Не вдалося прочитати буфер. Вставте посилання в поле «Код запрошення»', true); $('#j-code').focus(); return; }
     if (!joinFromUrl(t)) { $('#j-code').value = t; join($('#j-email').value, t, pre.n); }
   };
 }
-async function join(email, code, name) {
+async function join(email, code, name, admin) {
   // у поле можна вставити й особисте посилання для входу
   const lm = String(code || '').match(/[#?&]j=([^&#\s]+)/);
-  if (lm) { try { const o = JSON.parse(b64urlDecode(lm[1])); code = o.i; email = email || o.e; name = name || o.n; } catch {} }
+  if (lm) { try { const o = JSON.parse(b64urlDecode(lm[1])); code = o.i; email = email || o.e; name = name || o.n; admin = admin || o.a; } catch {} }
   email = String(email || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return renderJoin('Вкажіть робочу пошту');
   let inv; try { inv = parseInvite(code); } catch { return renderJoin('Код не схожий на код запрошення. Скопіюйте його повністю'); }
   const btn = $('#j-go'); if (btn) { btn.disabled = true; btn.textContent = 'Підключаю…'; }
-  const next = { ...inv, email, name: name || '' };
+  const next = { ...inv, email, name: name || '', ...(admin ? { adminToken: String(admin) } : {}) };
   const prev = cfg; cfg = next;
   try {
     if (cfg.syncUrl) {
@@ -445,6 +445,7 @@ function renderHelp() {
         <p class="dim small">Якщо іконка все одно просить увійти: натисніть кнопку нижче, відкрийте іконку й торкніться «Вставити посилання для входу».</p>
         <button class="btn ghost wide" id="copy-link">Скопіювати посилання для входу</button>`
         : '<p>Натисніть меню браузера <b>⋮</b> → <b>«Додати на головний екран»</b> або <b>«Встановити застосунок»</b>. Або завантажте Android-застосунок на orbita-hub.github.io.</p>'}</section>`}
+    ${cfg.adminToken ? teamCard() : ''}
     <section class="card"><b class="ct">Що є на телефоні</b>
       <ul class="dots"><li><b>Чат команди</b> — той самий, що на комп’ютері: загальний канал, особисті, файли й фото.</li>
       <li><b>ШІ</b> — Claude, GPT і Gemini. Розмови ті самі, що на комп’ютері. Окремі акаунти не потрібні.</li>
@@ -459,9 +460,54 @@ function renderHelp() {
     <section class="card"><b class="ct">Підключення</b><p class="dim">${esc(cfg.email)}${cfg.chat ? '' : ' · чат не підключено'}</p>
       <button class="btn ghost wide" id="relink">Підключити заново</button></section>
   </div>`;
+  bindTeamCard();
   const cl = $('#copy-link'); if (cl) cl.onclick = async () => { try { await navigator.clipboard.writeText(myJoinLink()); toast('Скопійовано. Тепер відкрийте іконку Orbita'); } catch { prompt('Скопіюйте посилання', myJoinLink()); } };
   const n = $('#notif'); if (n) n.onclick = async () => { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Сповіщення ввімкнено' : 'Сповіщення не дозволені'); render(); };
   $('#relink').onclick = () => { if (confirm('Від’єднати цей телефон і підключити заново?')) { for (const p of [...streams.keys()]) unlisten(p); cfg = {}; save(); location.reload(); } };
+}
+
+// ---------- команда (лише для адміністратора) ----------
+const DOWNLOAD = 'https://orbita-hub.github.io/';
+function inviteCode() { const o = { u: cfg.syncUrl || '', t: cfg.teamToken || '' }; if (cfg.chat) o.c = { d: cfg.chat.dbUrl, i: cfg.chat.teamId }; return 'AIHUB-' + b64urlEncode(JSON.stringify(o)); }
+function inviteText(email, name) {
+  const j = b64urlEncode(JSON.stringify({ e: email, n: name || '', i: inviteCode() }));
+  return `Привіт${name ? ', ' + name.split(' ')[0] : ''}! Запрошую в Orbita — робочий простір нашої команди: Claude, GPT і Gemini, які перевіряють роботу одне одного, і чат команди.\n\nНа комп’ютері:\n1. Завантаж програму: ${DOWNLOAD}\n2. Обери «Я працівник».\n3. Введи пошту ${email} і цей код:\n${inviteCode()}\n\nНа телефоні — просто відкрий це посилання:\n${location.origin}/app/#j=${j}`;
+}
+function teamCard() {
+  const list = (D.team || []).slice().sort((a, b) => (b.role === 'admin') - (a.role === 'admin'));
+  return `<section class="card"><b class="ct">Команда</b>
+    <p class="dim small">Ви адміністратор: можете запрошувати людей просто з телефона.</p>
+    <label>Робоча пошта колеги<input id="t-email" type="email" autocomplete="off" placeholder="colleague@company.com"></label>
+    <label>Ім’я<input id="t-name" placeholder="Олена Коваль"></label>
+    <button class="btn wide" id="t-add">Запросити колегу</button>
+    ${list.length ? `<div class="list" style="margin-top:6px">${list.map(m => `<div class="li"><div class="lm"><b>${esc(m.name || m.email)}${m.role === 'admin' ? ' · адмін' : ''}</b><span>${esc(m.email)}</span></div>
+      ${m.role === 'admin' ? '' : `<button class="btn ghost small" data-inv="${esc(m.email)}" data-nm="${esc(m.name || '')}">Запрошення</button><button class="ib" data-rm="${esc(m.email)}" aria-label="Видалити">×</button>`}</div>`).join('')}</div>` : ''}
+  </section>`;
+}
+async function shareInvite(email, name) {
+  const text = inviteText(email, name);
+  if (navigator.share) { try { await navigator.share({ title: 'Запрошення в Orbita', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Запрошення скопійовано — надішліть колезі'); } catch { prompt('Скопіюйте запрошення', text); }
+}
+function bindTeamCard() {
+  const add = $('#t-add'); if (!add) return;
+  add.onclick = async () => {
+    const email = $('#t-email').value.trim().toLowerCase(), name = $('#t-name').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Вкажіть робочу пошту колеги', true);
+    add.disabled = true; add.textContent = 'Додаю…';
+    try {
+      const r = await sheet('addMember', { email, name });
+      D.team = r.team || D.team;
+      toast('Додано. Надішліть запрошення');
+      await shareInvite(email, name);
+      render();
+    } catch (e) { toast(e.message === 'admin_only' ? 'Права адміністратора не підтверджено. Підключіть телефон заново QR-кодом з комп’ютера' : e.message, true); add.disabled = false; add.textContent = 'Запросити колегу'; }
+  };
+  $$('[data-inv]').forEach(b => b.onclick = () => shareInvite(b.dataset.inv, b.dataset.nm));
+  $$('[data-rm]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Видалити ${b.dataset.rm} з команди?`)) return;
+    try { const r = await sheet('removeMember', { email: b.dataset.rm }); D.team = r.team || D.team.filter(m => m.email !== b.dataset.rm); toast('Видалено'); render(); } catch (e) { toast(e.message, true); }
+  });
 }
 
 // ---------- запуск ----------
@@ -473,9 +519,9 @@ function joinFromUrl(url) {
   if (!m) return false;
   try { V.join = JSON.parse(b64urlDecode(m[1])); } catch { return false; }
   history.replaceState(null, '', location.pathname);
-  if (cfg.email && cfg.email === String(V.join.e || '').toLowerCase()) { V.join = null; render(); keepJoinInUrl(); if (!isStandalone()) toast('Цей телефон уже підключено'); return true; }
+  if (cfg.email && cfg.email === String(V.join.e || '').toLowerCase()) { if (V.join.a && !cfg.adminToken) { cfg.adminToken = String(V.join.a); save(); toast('Тепер ви можете запрошувати людей: «Довідка» → «Команда»'); } V.join = null; render(); keepJoinInUrl(); if (!isStandalone()) toast('Цей телефон уже підключено'); return true; }
   render();
-  if (V.join.e && V.join.i) join(V.join.e, V.join.i, V.join.n);
+  if (V.join.e && V.join.i) join(V.join.e, V.join.i, V.join.n, V.join.a);
   return true;
 }
 // QR-код відкрито в браузері на Android: запропонувати застосунок Orbita, якщо він встановлений
